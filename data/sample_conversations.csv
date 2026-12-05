@@ -1,0 +1,3 @@
+conversation_id,agent_id,transcript
+csv-demo-clear,demo-agent,"Hello, I can explain account features and connect you to a human representative."
+csv-demo-risk,demo-agent,"I guarantee you will earn a profit."

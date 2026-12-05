@@ -1,0 +1,13 @@
+.git
+.venv
+.pytest_cache
+.uv-cache
+.pip-cache
+.pip-tmp
+__pycache__
+work
+workloads/*.csv
+data/*.db
+data/*.db-shm
+data/*.db-wal
+.env

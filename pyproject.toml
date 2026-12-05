@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voxguard-ai"
+version = "1.0.0"
+description = "Policy audit and invariant verification platform for voice agents"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+  "fastapi==0.165.1",
+  "uvicorn==0.55.0",
+  "streamlit==1.68.0",
+  "requests==2.34.2",
+  "python-multipart==0.0.22",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "httpx==0.29.0"]
+perf = ["locust==2.46.6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

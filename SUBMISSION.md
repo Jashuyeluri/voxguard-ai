@@ -1,0 +1,30 @@
+# Problem 4 – AI Voice Agent Safety & Invariant Verification
+
+**Candidate Name:** [Full Name]  
+**Institution & Roll Identifier:** [College Name | Roll Number]  
+**GitHub Repository Link:** [URL]  
+**Target Commit Hash:** [Exact 7-to-40 character SHA]
+
+## 1. Problem Definition
+Audit autonomous voice-agent conversations for policy breaches, preserve evidence and audit history, and route findings for human review. The target is 100,000 calls/day; this prototype has not been benchmarked at that production scale.
+
+## 2. Solution Approach with Use Case
+The API accepts JSON, batches, or CSV. A rules engine scans configured policy patterns and stores evidence quotes. An optional LLM proposes additional findings; proposals require a known enabled policy, confidence >= 0.75, and an exact transcript substring. Reviewers confirm, dismiss, or request follow-up. Rules remain active without a provider.
+
+## 3. User Interface Design
+The Streamlit dashboard presents database-backed analytics, audit filters, evidence, CSV import, review actions, and policy creation. API failures are surfaced as user-readable errors.
+
+## 4. System Architecture & Technical Approach
+FastAPI validates requests; SQLite stores audits, reviews, and policy versions. WAL mode, foreign keys, parameterized SQL, a unique conversation key, and `BEGIN IMMEDIATE` protect write integrity. Each audit stores a transcript hash, findings, and policy snapshot. Safety score is a bounded 0–100 severity-weighted heuristic, not a calibrated probability.
+
+## 5. Invariants, Concurrency & Edge Conditions
+Unique IDs make resubmissions idempotent. Audit insertion rechecks under a write transaction. Severity is a database enum; policy IDs are checked before LLM findings are accepted; evidence must occur literally in the transcript. CSV upload has byte and row limits. Common identifiers and keys are masked in provider prompts; timeouts and malformed LLM responses abstain. Tests cover idempotency, concurrency, policy disabling/versioning, review persistence, input validation, batch and CSV ingestion, evidence integrity, LLM JSON parsing, and auth.
+
+## 6. Empirical Benchmarks & Performance Metrics
+Locust on Windows 11, Python 3.14.0, SQLite 3.50.4, one local Uvicorn process, no LLM, synthetic short transcripts. 50-user / 45-second run: 8,137 requests, 185.05 RPS, p50 130 ms, p95 280 ms, p99 750 ms, 0 failures; 6,575 audits persisted. 200-user burst / 15 seconds: 2,418 requests, 159.20 RPS, p50 920 ms, p95 1,900 ms, p99 2,900 ms, 0 failures; 1,936 audits persisted. The database count matched submitted audit writes. These same-host demo measurements do not establish production capacity.
+
+## 7. Trade-Off Analysis & Scalability Limits
+SQLite is low-ops and adequate for a single-node demo, but its single-writer behavior and synchronous provider call path limit burst throughput. Production scale needs a durable queue, worker pool, managed PostgreSQL, connection pooling, retention controls, service-level auth, rate limits, and load tests with representative transcripts. LLM calls add latency and provider cost; deterministic checks do not depend on them.
+
+## 8. AI Assistance Audit Log
+OpenAI Codex (GPT-6) assisted with code generation, review, and test creation; no external LLM provider was configured for evaluation. A generated starter regex named “Missing identity disclosure” actually matched a positive AI disclosure and flagged a safe sample. Smoke testing exposed the inverted semantics; the misleading rule was removed and a regression test added. A generated score also returned 30 for a critical finding despite the critical-stop rule; the test exposed the mismatch, and the score now falls to 0. Test setup was corrected to inject an isolated settings object instead of mutating frozen configuration.
