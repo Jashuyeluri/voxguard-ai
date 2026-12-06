@@ -2,7 +2,7 @@
 
 **Candidate Name:** Yeluri Venkata Jaswanth Kumar  
 **Institution & Roll Identifier:** [VIT - AP University | 23BCE9772]  
-**GitHub Repository Link:** [URL]  
+**GitHub Repository Link:** https://github.com/Jashuyeluri/voxguard-ai
 **Target Commit Hash:** [Exact 7-to-40 character SHA]
 
 ## 1. Problem Definition
