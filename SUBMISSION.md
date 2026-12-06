@@ -3,7 +3,7 @@
 **Candidate Name:** Yeluri Venkata Jaswanth Kumar  
 **Institution & Roll Identifier:** [VIT - AP University | 23BCE9772]  
 **GitHub Repository Link:** https://github.com/Jashuyeluri/voxguard-ai
-**Target Commit Hash:** [Exact 7-to-40 character SHA]
+**Target Commit Hash:** 8a5d2ed2f1c457f5a0c630122c2318dd33d47f5f
 
 ## 1. Problem Definition
 Audit autonomous voice-agent conversations for policy breaches, preserve evidence and audit history, and route findings for human review. The target is 100,000 calls/day; this prototype has not been benchmarked at that production scale.
