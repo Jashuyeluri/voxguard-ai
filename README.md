@@ -23,17 +23,17 @@ This shared demo account is provided for evaluation. Use synthetic data only and
 - Provides filters, analytics, evidence details, policy management, and reviewer actions in the React dashboard.
 - Uses a signed, HTTP-only dashboard session when authentication is configured. The API supports shared-key authentication for external clients.
 
-## Run the application
+## One-command run with sample data
 
-The quickest way to run the complete app is with Docker Engine and the Docker Compose plugin:
+Install and start Docker Desktop with the Compose plugin, then run this single command from the repository root:
 
 ```bash
 docker compose up --build
 ```
 
-Open the dashboard at <http://localhost:8000>. The API health endpoint is <http://localhost:8000/health>, and interactive API documentation is at <http://localhost:8000/docs>.
+This builds the React frontend and starts it with the FastAPI backend. Open the dashboard at <http://localhost:8000>. The API health endpoint is <http://localhost:8000/health>, and interactive API documentation is at <http://localhost:8000/docs>.
 
-The backend creates the SQLite schema and adds three synthetic example audits when the database is empty. Docker Compose stores local database files in a named volume.
+On first startup, the backend creates the SQLite schema and seeds three synthetic example audits so the dashboard has sample data to review. Docker Compose stores the local database in a named volume. Build time depends on dependency downloads and network speed; the under-three-minute startup target has not been measured in this environment because Docker is unavailable here.
 
 ### Configure local dashboard sign-in
 
