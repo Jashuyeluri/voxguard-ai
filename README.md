@@ -4,6 +4,14 @@ VoxGuard AI is a voice-agent safety auditing prototype for the Yubi Engineering 
 
 The project includes a **FastAPI backend** and a responsive **React dashboard** built with Vite and Tailwind CSS. The dashboard and API run from the same service. Dashboard sign-in uses a server-validated session cookie; the API key remains on the server and is never included in the browser bundle.
 
+## Live Demo
+
+- **App:** `[Add your Render service URL]`
+- **Reviewer username:** `[Add a temporary demo username]`
+- **Reviewer password:** `[Add a temporary demo password]`
+
+This shared demo account is provided for evaluation. Use synthetic data only and do not publish your `VOXGUARD_API_KEY` here. Replace these placeholders before submitting the repository link.
+
 > **Scale note:** The assignment describes a target of 100,000 calls per day. This project is a prototype and has not been validated at that production scale. Historical local API measurements are documented in [BENCHMARKS.md](BENCHMARKS.md) and are not a capacity guarantee for the current version.
 
 ## Features
