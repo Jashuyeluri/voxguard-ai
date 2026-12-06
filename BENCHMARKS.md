@@ -1,5 +1,7 @@
 # VoxGuard AI local load results
 
+These historical measurements were captured before the React frontend and signed-session changes. They describe the earlier API build only and are not performance results for the current version.
+
 Measured with Locust against a single local Uvicorn process backed by SQLite in WAL mode. The API and load generator ran on the same Windows 11 host (12 logical CPUs), Python 3.14.0, SQLite 3.50.4. The optional LLM was unset. Each conversation had a unique ID and a short synthetic transcript; the test mixed 8 conversation submissions for every 2 analytics reads. Latency percentiles are Locust's approximate histogram values.
 
 | Run | Users | Duration | Completed requests | Conversation submissions | Throughput | p50 | p95 | p99 | Errors | Stored audit success |

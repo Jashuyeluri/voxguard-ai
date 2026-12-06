@@ -1,12 +1,20 @@
 import csv
+import base64
+import hashlib
+import hmac
 import io
 import json
+import os
 import sqlite3
+import time
 from contextlib import asynccontextmanager, closing
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from pathlib import Path
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, Response, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .db import audit_dict, connect, init_db, policy_rows, utcnow
-from .schemas import ConversationIn, PolicyIn, ReviewIn
+from .schemas import ConversationIn, LoginIn, PolicyIn, ReviewIn
 from .service import audit_conversation
 
 @asynccontextmanager
@@ -26,15 +34,112 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="VoxGuard AI", version="1.0.0", description="Policy audit API for voice-agent conversations", lifespan=lifespan)
 
-
-def authorize(x_api_key: str | None = Header(default=None)) -> None:
-    if settings.api_key and x_api_key != settings.api_key:
-        raise HTTPException(status_code=401, detail="Authentication required")
+SESSION_COOKIE = "voxguard_session"
+SESSION_MAX_AGE = 12 * 60 * 60
 
 
-def admin(x_api_key: str | None = Header(default=None)) -> None:
-    if settings.api_key and x_api_key != settings.api_key:
-        raise HTTPException(status_code=401, detail="Administrative API key required")
+def _session_key() -> bytes:
+    return hmac.new(settings.session_secret.encode(), settings.dashboard_password.encode(), hashlib.sha256).digest()
+
+
+def _new_session_token(username: str) -> str:
+    payload = f"{username}\n{int(time.time()) + SESSION_MAX_AGE}".encode()
+    encoded = base64.urlsafe_b64encode(payload).rstrip(b"=").decode()
+    signature = hmac.new(_session_key(), encoded.encode(), hashlib.sha256).digest()
+    return f"{encoded}.{base64.urlsafe_b64encode(signature).rstrip(b'=').decode()}"
+
+
+def _valid_session(request: Request) -> bool:
+    token = request.cookies.get(SESSION_COOKIE, "")
+    if not token or not settings.dashboard_username or not settings.dashboard_password or len(settings.session_secret) < 32:
+        return False
+    try:
+        encoded, supplied_signature = token.split(".", 1)
+        expected_signature = base64.urlsafe_b64encode(hmac.new(_session_key(), encoded.encode(), hashlib.sha256).digest()).rstrip(b"=").decode()
+        if not hmac.compare_digest(supplied_signature, expected_signature):
+            return False
+        payload = base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)).decode()
+        username, expiry = payload.split("\n", 1)
+        return hmac.compare_digest(username, settings.dashboard_username) and int(expiry) > int(time.time())
+    except (ValueError, UnicodeDecodeError):
+        return False
+
+
+def _same_origin(request: Request) -> bool:
+    origin = request.headers.get("origin", "")
+    if not origin:
+        return False
+    try:
+        from urllib.parse import urlsplit
+        parsed = urlsplit(origin)
+        request_host = urlsplit(f"//{request.headers.get('host', '')}")
+        local_hosts = {"localhost", "127.0.0.1", "::1"}
+        same_localhost = parsed.hostname in local_hosts and request_host.hostname in local_hosts
+        same_host = parsed.netloc.lower() == request.headers.get("host", "").lower()
+        return parsed.scheme in {"http", "https"} and (same_host or same_localhost)
+    except ValueError:
+        return False
+
+
+def _authorize_request(request: Request, api_key: str | None, *, admin_only: bool = False) -> None:
+    if not settings.api_key or (api_key is not None and hmac.compare_digest(api_key, settings.api_key)):
+        return
+    if _valid_session(request):
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and (
+            not _same_origin(request) or request.headers.get("x-vg-request") != "1"
+        ):
+            raise HTTPException(403, "Same-origin request verification failed")
+        return
+    detail = "Administrative API key required" if admin_only else "Authentication required"
+    raise HTTPException(401, detail)
+
+
+def authorize(request: Request, x_api_key: str | None = Header(default=None)) -> None:
+    _authorize_request(request, x_api_key)
+
+
+def admin(request: Request, x_api_key: str | None = Header(default=None)) -> None:
+    _authorize_request(request, x_api_key, admin_only=True)
+
+
+@app.get("/auth/status")
+def auth_status(request: Request) -> dict:
+    authenticated = not settings.api_key or _valid_session(request)
+    return {
+        "authenticated": authenticated,
+        "login_required": bool(settings.api_key),
+        "username": settings.dashboard_username if authenticated and settings.dashboard_username else "Safety team",
+    }
+
+
+@app.post("/auth/login")
+def login(payload: LoginIn, request: Request, response: Response) -> dict:
+    if not _same_origin(request):
+        raise HTTPException(403, "Same-origin login required")
+    if not settings.dashboard_username or not settings.dashboard_password or len(settings.session_secret) < 32:
+        raise HTTPException(503, "Dashboard login is not configured")
+    username_ok = hmac.compare_digest(payload.username, settings.dashboard_username)
+    password_ok = hmac.compare_digest(payload.password, settings.dashboard_password)
+    if not username_ok or not password_ok:
+        raise HTTPException(401, "Invalid username or password")
+    response.set_cookie(
+        SESSION_COOKIE,
+        _new_session_token(settings.dashboard_username),
+        max_age=SESSION_MAX_AGE,
+        httponly=True,
+        secure=settings.session_cookie_secure,
+        samesite="strict",
+        path="/",
+    )
+    return {"authenticated": True}
+
+
+@app.post("/auth/logout")
+def logout(request: Request, response: Response) -> dict:
+    if not _same_origin(request):
+        raise HTTPException(403, "Same-origin logout required")
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, secure=settings.session_cookie_secure, samesite="strict")
+    return {"authenticated": False}
 
 
 @app.get("/health")
@@ -187,3 +292,17 @@ def review_audit(audit_id: int, review: ReviewIn) -> dict:
 def list_reviews() -> list[dict]:
     with closing(connect()) as db:
         return [dict(r) for r in db.execute("SELECT * FROM reviews ORDER BY id DESC")]
+
+
+frontend_dist = Path(os.getenv("VOXGUARD_FRONTEND_DIR", str(Path(__file__).resolve().parents[2] / "frontend_dist")))
+assets_dir = frontend_dist / "assets"
+if assets_dir.is_dir():
+    app.mount("/assets", StaticFiles(directory=assets_dir), name="frontend-assets")
+
+
+@app.get("/", include_in_schema=False)
+def frontend() -> Response:
+    index_file = frontend_dist / "index.html"
+    if not index_file.is_file():
+        raise HTTPException(503, "Frontend bundle is unavailable. Build the React app first.")
+    return FileResponse(index_file)

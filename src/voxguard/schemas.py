@@ -27,6 +27,11 @@ class ReviewIn(StrictModel):
     note: str = Field(default="", max_length=2000)
 
 
+class LoginIn(StrictModel):
+    username: str = Field(min_length=1, max_length=128)
+    password: str = Field(min_length=1, max_length=256)
+
+
 class PolicyIn(StrictModel):
     name: str = Field(min_length=1, max_length=128)
     description: str = Field(min_length=1, max_length=1000)

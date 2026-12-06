@@ -1,19 +1,15 @@
 # Validation record
 
-## Checks completed
+## Current UI migration
 
-- Dependency lock resolved and passed `uv lock --check` with 75 locked packages.
-- Pytest: 21 passed. The suite covers JSON, batch and CSV ingestion; input validation; deterministic and mocked LLM evaluation; evidence validation; scoring and critical escalation; policy versions and disabling; review persistence; database uniqueness; concurrent duplicates; PII prompt masking; timeouts and malformed provider output.
-- Python bytecode compilation completed for `src/`, `dashboard.py`, and `locustfile.py`.
-- FastAPI startup initialized SQLite and inserted three synthetic sample audits. `/health`, `/analytics`, `/audits`, and a critical-violation submission were exercised over HTTP. The submission returned a stored finding with transcript evidence and critical escalation.
-- Streamlit root and `/_stcore/health` endpoints returned HTTP 200.
-- Locust steady and burst tests completed with zero HTTP failures. The environment and measured percentiles are documented in [BENCHMARKS.md](BENCHMARKS.md).
-- `SUBMISSION.md` has the required eight numbered sections and is below the 800-word limit.
+- `npm install` completed and generated `frontend/package-lock.json`.
+- `npm run build` completed for the React/Vite/Tailwind frontend.
+- `uv lock --python "C:\Program Files\Python314\python.exe"` resolved the updated backend dependency lock after removing Streamlit.
+- Automated Python tests and the Docker image build were not run after this migration. The prior test results and load measurements in the history refer to the previous Streamlit version; historical load results are labeled in [BENCHMARKS.md](BENCHMARKS.md).
 
-## Not verified here
+## Deployment notes
 
-Docker Engine and the Docker CLI are unavailable in this environment, so `docker compose up --build` and the container startup path could not be executed. The compose file, Dockerfile, health check, ports, database volume, and single-command startup are included for verification on a machine with Docker. No external LLM provider credentials were available; the provider protocol was exercised with mocked valid, malformed, and timeout responses.
-
-## Known limits
-
-The local SQLite benchmark is a demo measurement, not a capacity certification. The application intentionally uses synchronous request handlers and one process. Use a queue, worker pool, and managed database before production-scale multi-instance deployment. The API key is a shared secret; unset-key mode is for localhost demos only. Common sensitive patterns are redacted before external provider calls, but the local database retains original transcripts for evidence and requires access controls, encryption, and a retention policy in production.
+- The Render Blueprint now defines one Free Docker web service that serves the React dashboard and FastAPI API on the same origin.
+- Free Render storage is ephemeral. SQLite audit data can be lost when the service sleeps, restarts, or redeploys.
+- Set `VOXGUARD_API_KEY`, `DASHBOARD_USERNAME`, `DASHBOARD_PASSWORD`, and a long random `SESSION_SECRET` in Render. Keep all secret values out of Git.
+- Docker Engine was unavailable in the earlier build environment, so the Docker image and Render deployment still need to be confirmed in the user's Render workspace.

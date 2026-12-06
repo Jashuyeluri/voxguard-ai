@@ -1,53 +1,27 @@
 services:
   - type: web
-    name: voxguard-api
+    name: voxguard-app
     runtime: docker
-    plan: starter
+    plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /health
-    disk:
-      name: voxguard-data
-      mountPath: /data
-      sizeGB: 1
     envVars:
-      - key: SERVICE_MODE
-        value: api
-      - key: VOXGUARD_DB_PATH
-        value: /data/voxguard.db
-      - key: VOXGUARD_API_KEY
-        fromGroup: voxguard-secrets
-      - key: LLM_API_KEY
-        sync: false
-      - key: LLM_BASE_URL
-        value: https://api.openai.com/v1
-      - key: LLM_MODEL
-        value: gpt-4o-mini
-
-  - type: web
-    name: voxguard-dashboard
-    runtime: docker
-    plan: starter
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
-    healthCheckPath: /_stcore/health
-    envVars:
-      - key: SERVICE_MODE
-        value: dashboard
-      - key: VOXGUARD_API_URL
-        fromService:
-          type: web
-          name: voxguard-api
-          property: hostport
       - key: VOXGUARD_API_KEY
         fromGroup: voxguard-secrets
       - key: DASHBOARD_USERNAME
         sync: false
       - key: DASHBOARD_PASSWORD
         sync: false
+      - key: SESSION_SECRET
+        fromGroup: voxguard-secrets
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
 
 envVarGroups:
   - name: voxguard-secrets
     envVars:
       - key: VOXGUARD_API_KEY
+        generateValue: true
+      - key: SESSION_SECRET
         generateValue: true

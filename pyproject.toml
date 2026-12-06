@@ -10,7 +10,6 @@ requires-python = ">=3.11,<3.15"
 dependencies = [
   "fastapi==0.165.1",
   "uvicorn==0.55.0",
-  "streamlit==1.68.0",
   "requests==2.34.2",
   "python-multipart==0.0.22",
 ]

@@ -2,6 +2,7 @@
 
 install:
 	uv sync --locked --no-install-project --extra dev --extra perf
+	npm --prefix frontend ci
 
 run:
 	docker compose up --build
