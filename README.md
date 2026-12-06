@@ -6,9 +6,9 @@ The project includes a **FastAPI backend** and a responsive **React dashboard** 
 
 ## Live Demo
 
-- **App:** `[Add your Render service URL]`
-- **Reviewer username:** `[Add a temporary demo username]`
-- **Reviewer password:** `[Add a temporary demo password]`
+- **App:** `https://voxguard-dashboard.onrender.com`
+- **Reviewer username:** `voxguard`
+- **Reviewer password:** `voxguard1234`
 
 This shared demo account is provided for evaluation. Use synthetic data only and do not publish your `VOXGUARD_API_KEY` here. Replace these placeholders before submitting the repository link.
 
